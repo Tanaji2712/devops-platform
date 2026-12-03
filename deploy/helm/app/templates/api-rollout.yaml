@@ -61,7 +61,9 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: { name: {{ .Values.tenant }}-api-stable }
+metadata:
+  name: {{ .Values.tenant }}-api-stable
+  labels: { app: api, tenant: {{ .Values.tenant | quote }} }
 spec:
   selector: { app: api, tenant: {{ .Values.tenant | quote }} }
   ports: [{ port: 80, targetPort: http }]
