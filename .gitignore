@@ -1,0 +1,4 @@
+__pycache__/
+*.tfstate*
+.terraform/
+*.dump

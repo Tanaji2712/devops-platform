@@ -1,0 +1,19 @@
+# Copy to tenants/<slug>.yaml and open ONE reviewed PR. CI validates it, then
+# Terraform (provider layer) + Argo CD ApplicationSet pick it up. Target: < 30 min end to end.
+#
+# Residency rule (enforced in CI by scripts/validate_tenant.py and at runtime by policy):
+#   residency: eu  =>  region MUST start with "eu-" and failover_region MUST start with "eu-".
+tenant: acme-corp
+tier: dedicated            # shared | dedicated
+residency: eu              # eu | us | in
+cloud: aws                 # aws | gcp | azure | kind
+region: eu-west-1
+failover_region: eu-central-1
+ring: 2                    # rollout ring: 0 = shared, 1 = canary tenants, 2 = general, 3 = high-value
+slo_availability: 99.95
+sizing:
+  api_min_replicas: 3
+  api_max_replicas: 60
+  worker_max_replicas: 40
+  db_instance_class: db.r6g.large
+  db_multi_az: true

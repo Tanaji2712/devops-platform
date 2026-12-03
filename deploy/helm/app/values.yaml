@@ -1,0 +1,49 @@
+tenant: shared
+
+# Image is ALWAYS referenced by digest (promoted artifact), never by tag.
+image:
+  repository: ghcr.io/example/app
+  digest: ""            # sha256:... set by the promotion pipeline
+  tag: ""               # LOCAL kind runs only; the real pipeline always uses digest
+
+secrets:
+  databaseUrlSecret: app-db      # Secret with key "url" (synced from Secrets Manager via External Secrets on AWS)
+  redisUrl: redis://redis-master.data.svc:6379
+
+api:
+  minReplicas: 6
+  maxReplicas: 120
+  targetCpuUtilization: 50       # low target = headroom to absorb the 15x ramp while nodes scale
+  resources:
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { memory: 768Mi }
+  terminationGracePeriodSeconds: 45
+  preStopSleepSeconds: 10        # let endpoints/LB deregister before SIGTERM reaches the app
+  canary:
+    steps: [5, 25, 50, 100]
+    pauseSeconds: 120
+    maxP95Seconds: 0.4
+    maxErrorRate: 0.01
+
+worker:
+  minReplicas: 2
+  maxReplicas: 80
+  # ASSUMPTION (black box): each worker pod runs `concurrency` jobs in parallel. Sizing in docs/capacity.md:
+  # 20,000 jobs/h = 5.6 jobs/s x 60 s worst-case duration = ~333 concurrent jobs => 42 pods at concurrency 8.
+  concurrency: 8
+  queueName: jobs
+  queueLengthTarget: 10          # KEDA: desired waiting jobs per replica (waiting only; in-flight jobs are not in the list)
+  terminationGracePeriodSeconds: 90   # > max job duration (60 s) + margin so in-flight jobs finish
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+pgbouncer:
+  enabled: true
+  poolMode: transaction
+  defaultPoolSize: 40            # real server connections per tenant, independent of pod count
+  maxClientConn: 3000
+
+pdb:
+  apiMinAvailable: "80%"
+  workerMaxUnavailable: "10%"

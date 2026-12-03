@@ -1,0 +1,76 @@
+# Build ONCE, scan, sign, then promote the SAME digest dev -> staging -> prod.
+# Status: written, NOT RUN on GitHub (labelled in README). Local evidence uses scripts/promote.sh with the same steps.
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write   # keyless cosign via OIDC
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/app
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          provenance: true
+          sbom: true
+
+  scan-sign:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ needs.build.outputs.digest }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"          # gate: block on fixable CRITICAL/HIGH
+          ignore-unfixed: true
+      - uses: sigstore/cosign-installer@v3
+      - run: cosign sign --yes ${{ env.IMAGE }}@${{ needs.build.outputs.digest }}
+
+  # Promotion = a commit to the env's values file in this repo; Argo CD (pull) applies it.
+  promote-dev:
+    needs: [build, scan-sign]
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/promote.sh dev ${{ needs.build.outputs.digest }}
+      - run: scripts/gate.sh dev          # waits for Argo Rollout healthy + metric gate
+
+  promote-staging:
+    needs: [build, promote-dev]
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/verify_signature.sh ${{ env.IMAGE }}@${{ needs.build.outputs.digest }}
+      - run: scripts/promote.sh staging ${{ needs.build.outputs.digest }}
+      - run: scripts/gate.sh staging
+      - run: loadtest/run.sh staging smoke  # real-metric gate: p95 < 400 ms, errors < 1% under load
+
+  promote-prod-fleet:
+    needs: [build, promote-staging]
+    runs-on: ubuntu-latest
+    environment: production     # required reviewers configured on this environment = manual approval
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/verify_signature.sh ${{ env.IMAGE }}@${{ needs.build.outputs.digest }}
+      - run: scripts/fleet_rollout.sh ${{ needs.build.outputs.digest }}

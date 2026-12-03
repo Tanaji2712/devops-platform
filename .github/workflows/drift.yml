@@ -1,0 +1,30 @@
+# Drift detection: scheduled `terraform plan -detailed-exitcode` per layer. Exit code 2 = drift -> open an issue.
+# Status: written, NOT RUN.
+name: drift
+on:
+  schedule: [{ cron: "0 */6 * * *" }]
+  workflow_dispatch:
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        tenant: [shared]    # extended by the tenant list at fleet scale
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: plan
+        id: plan
+        working-directory: infra/providers/aws
+        run: |
+          terraform init -input=false -backend-config="bucket=platform-tfstate-${{ matrix.tenant }}-eu-west-1" \
+            -backend-config="key=${{ matrix.tenant }}/provider.tfstate" -backend-config="region=eu-west-1"
+          set +e
+          terraform plan -detailed-exitcode -input=false -var tenant=${{ matrix.tenant }} -var region=eu-west-1 -var env=prod
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.code == '2'
+        run: gh issue create --title "Terraform drift in ${{ matrix.tenant }}" --body "Scheduled plan found drift. Run ${{ github.run_id }}."
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - if: steps.plan.outputs.code == '1'
+        run: exit 1

@@ -1,0 +1,14 @@
+tenant: shared
+tier: shared
+residency: eu              # shared stack hosts EU tenants, so it is itself EU-pinned; a US shared stack is a separate file
+cloud: aws
+region: eu-west-1
+failover_region: eu-central-1
+ring: 0
+slo_availability: 99.9
+sizing:
+  api_min_replicas: 6
+  api_max_replicas: 120
+  worker_max_replicas: 80
+  db_instance_class: db.r6g.2xlarge
+  db_multi_az: true

@@ -1,0 +1,11 @@
+name: tenant-validate
+on:
+  pull_request:
+    paths: ["tenants/**"]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyyaml
+      - run: python scripts/validate_tenant.py   # fails the PR if EU data would leave the EU

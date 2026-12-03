@@ -1,0 +1,6 @@
+apiVersion: v2
+name: app
+description: API + worker for one tenant (shared or dedicated). Same chart for every stack.
+type: application
+version: 0.1.0
+appVersion: "0"
