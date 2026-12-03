@@ -13,6 +13,7 @@ terraform {
 resource "kind_cluster" "this" {
   name            = var.cluster_name
   wait_for_ready  = true
+  node_image      = "kindest/node:v1.31.2"
   kubeconfig_path = pathexpand("~/.kube/${var.cluster_name}.config")
 
   kind_config {
@@ -26,8 +27,6 @@ resource "kind_cluster" "this" {
         host_port      = 8080
       }
     }
-    node { role = "worker" }
-    node { role = "worker" }
     node { role = "worker" }
   }
 }
