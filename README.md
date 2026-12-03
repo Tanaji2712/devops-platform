@@ -61,4 +61,3 @@ docs/ runbooks/ architecture, capacity, cost/roadmap, SLOs, runbooks
 ## Change request (released after 24 h)
 
 A one-page addendum for a second dedicated stack on a different cloud, US-West with US-East failover, goes in `docs/addendum-change-request.md` once released.
-EOF
