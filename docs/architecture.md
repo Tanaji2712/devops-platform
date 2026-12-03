@@ -1,4 +1,4 @@
-# Architecture (target: 5 pages max)
+# Architecture: cloud-agnostic, zero-downtime deployment platform
 
 ## 1. Diagram
 
@@ -79,3 +79,16 @@ A tenant is one file in `tenants/`. A PR adds it; CI (`validate_tenant.py`) fail
 | R5 | **Cost growth with dedicated tenants** (each carries its own cluster and databases, roughly USD 1.5-2k/month) | Budget cap on tenant count per ring; tenant file includes sizing; cost alert per tenant tag |
 
 (Other risks to mention verbally: a single GitHub Actions/Argo control plane; cross-cloud differences in the second target; certificate and secret rotation.)
+
+## 7. Implementation status (what is real vs. designed)
+
+| Layer | Status |
+|-------|--------|
+| Provider layer (kind) | **Run**: kind cluster, Postgres and Redis created by Terraform on a laptop |
+| Provider layer (AWS) | **Validated only** (`terraform validate`); never planned or applied |
+| Platform layer | **Partly applied**: Argo Rollouts and KEDA installed on kind; Argo CD and monitoring did not finish on a memory-limited laptop |
+| App layer (Helm) | **Linted and templated**; never installed, so canary rollback, KEDA scaling, PDB behaviour and the 15x test are **not demonstrated** |
+| Tenant model and EU residency check | **Run**: CI validator rejects an EU tenant with a non-EU region or failover |
+| Pipelines, drift detection, runbooks, cost and capacity maths | Written; pipelines not executed; numbers are estimates with flagged assumptions |
+
+Full detail and findings (including the cgroup v1 / node-image issue found locally) are in the repository `README.md`.
