@@ -66,14 +66,14 @@ metadata:
   labels: { app: api, tenant: {{ .Values.tenant | quote }} }
 spec:
   selector: { app: api, tenant: {{ .Values.tenant | quote }} }
-  ports: [{ port: 80, targetPort: http }]
+  ports: [{ name: http, port: 80, targetPort: http }]
 ---
 apiVersion: v1
 kind: Service
 metadata: { name: {{ .Values.tenant }}-api-canary }
 spec:
   selector: { app: api, tenant: {{ .Values.tenant | quote }} }
-  ports: [{ port: 80, targetPort: http }]
+  ports: [{ name: http, port: 80, targetPort: http }]
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
