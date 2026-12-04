@@ -1,7 +1,7 @@
 # Cloud-agnostic, automated, zero-downtime deployment platform
 
 Submission for the ImmverseAI Senior DevOps assignment.
-Read first: `docs/architecture.md` (the design, also provided as `docs/architecture.pdf`). Background: `docs/00-assignment-explained.md`.
+Read first: `docs/architecture.md`. Background: `docs/00-assignment-explained.md`.
 
 ## Honest status: what was run vs. what is only written
 
